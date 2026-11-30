@@ -1,351 +1,689 @@
+<% const avatarOptions = typeof avatarEmojis !== 'undefined' && avatarEmojis.length
+    ? avatarEmojis
+    : ['🎅', '🧑‍🎄', '🤶', '🎄', '🦌', '⛄', '🎁', '✨']; %>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Secret Santa</title>
+    <title>Інформація про гру — Таємний Санта</title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="shortcut icon" type="image/x-icon" href="/images/favicon.ico">
     <link rel="icon" type="image/png" href="/images/favicon-32x32.png">
-    <link rel="apple-touch-icon" href="/images/favicon-32x32.png">
+    <script src="/js/main.js" defer></script>
 </head>
-<body>
-    <div class="dashboard-container">
-        <header class="dashboard-header">
-            <h1>🎅 Secret Santa Dashboard</h1>
-            <div class="header-actions">
-                <% if (user.isAdmin) { %>
-                    <a href="/admin" class="btn btn-secondary">Admin Panel</a>
+<body class="app-dashboard">
+    <div class="app-shell">
+        <aside class="app-sidebar">
+            <a class="app-brand" href="/dashboard" aria-label="Таємний Санта — головна">
+                <span class="brand-icon" aria-hidden="true">🎅</span>
+                <span>Таємний<br>Санта</span>
+            </a>
+
+            <nav class="sidebar-nav" aria-label="Основна навігація">
+                <button class="sidebar-link is-active" type="button" data-tab-target="game" aria-current="page">
+                    <span class="sidebar-icon" aria-hidden="true">🎄</span>
+                    <span>Інформація про гру</span>
+                </button>
+                <button class="sidebar-link" type="button" data-tab-target="profile">
+                    <span class="sidebar-icon" aria-hidden="true">👤</span>
+                    <span>Мій профіль</span>
+                </button>
+                <% if (isSelectionActive) { %>
+                    <button class="sidebar-link" type="button" data-tab-target="teammate">
+                        <span class="sidebar-icon" aria-hidden="true">🎁</span>
+                        <span>Кому я дарую</span>
+                    </button>
                 <% } %>
-                <a href="/logout" class="btn btn-outline">Logout</a>
-            </div>
-        </header>
+            </nav>
 
-        <div class="dashboard-content">
-            <div class="info-card">
-                <h2>🎄 Welcome to Secret Santa!</h2>
-                <div class="info-item" style="margin-bottom: 15px;">
-                    <p style="font-size: 1.1em; line-height: 1.6;">
-                        <strong>Budget:</strong> 500 UAH<br>
-                        Feel free to leave links in your wishes! If you have no specific wishes, just write "No wishes" or "Surprise me".
-                    </p>
-                </div>
+            <div class="sidebar-footer">
+                <% if (user.isAdmin) { %>
+                    <a class="sidebar-link" href="/admin">
+                        <span class="sidebar-icon" aria-hidden="true">⚙️</span>
+                        <span>Панель адміністратора</span>
+                    </a>
+                <% } %>
+                <a class="sidebar-link logout-link" href="/logout">
+                    <span class="sidebar-icon" aria-hidden="true">↪</span>
+                    <span>Вийти</span>
+                </a>
             </div>
+        </aside>
 
-            <div class="info-card">
-                <h2>Your Information</h2>
-                <div class="info-item">
-                    <strong>Username:</strong> 
-                    <% if (!isSelectionActive || !user.assignedTo) { %>
-                        <span id="usernameDisplay" style="display: inline;"><%= user.username %></span>
-                        <input type="text" id="usernameInput" value="<%= user.username %>" style="display: none; padding: 4px 8px; border: 2px solid #667eea; border-radius: 5px; font-size: 1em; margin-left: 5px; max-width: 200px;">
-                        <button id="editUsernameBtn" class="btn-copy" onclick="toggleUsernameEdit()" title="Edit username" style="margin-left: 5px;">✏️</button>
-                        <button id="saveUsernameBtn" class="btn-copy" onclick="saveUsername()" title="Save username" style="display: none; margin-left: 5px; background: #28a745;">💾</button>
-                        <button id="cancelUsernameBtn" class="btn-copy" onclick="cancelUsernameEdit()" title="Cancel" style="display: none; margin-left: 5px; background: #dc3545;">❌</button>
-                    <% } else { %>
-                        <%= user.username %>
-                    <% } %>
+        <main class="app-main">
+            <header class="app-topbar">
+                <div>
+                    <p class="eyebrow">ТАЄМНИЙ САНТА · 2027</p>
+                    <h1 id="pageTitle">Інформація про гру</h1>
                 </div>
-                <div class="info-item">
-                    <strong>Your ID:</strong> <span class="user-id"><%= user.userId %></span>
-                    <button class="btn-copy" onclick="copyUserId()" title="Copy ID">📋</button>
-                </div>
-                <p class="info-note">Share this ID with others so they can exclude you from their Secret Santa selection.</p>
-            </div>
-
-            <% if (isSelectionActive && assignedUser) { %>
-                <div class="result-card">
-                    <h2>🎁 Your Secret Santa Assignment</h2>
-                    <div class="assignment-info">
-                        <p class="assignment-label">You are giving a gift to:</p>
-                        <p class="assignment-name"><%= assignedUser.username %></p>
-                        <% if (assignedUser.wish) { %>
-                            <p class="assignment-label">Their wish:</p>
-                            <p class="assignment-wish"><%= assignedUser.wish %></p>
-                        <% } else { %>
-                            <p class="assignment-wish no-wish">No wish specified</p>
-                        <% } %>
+                <div class="header-actions">
+                    <div class="profile-chip">
+                        <span class="profile-chip-avatar" id="headerAvatar" aria-hidden="true"><%= user.avatar || avatarOptions[0] %></span>
+                        <span id="headerUsername"><%= user.username %></span>
                     </div>
                 </div>
-            <% } else if (isSelectionActive) { %>
-                <div class="info-card">
-                    <h2>⏳ Selection in Progress</h2>
-                    <p>The Secret Santa selection has been completed. Please refresh the page to see your assignment.</p>
-                </div>
-            <% } %>
+            </header>
 
-            <% if (!isSelectionActive || !user.assignedTo) { %>
-                <div class="wish-card">
-                    <h2>Your Wish</h2>
-                    <form id="wishForm">
-                        <div class="form-group">
-                            <label for="wish">What would you like for Secret Santa?</label>
-                            <small>You can only create one wish</small>
-                            <textarea id="wish" name="wish" rows="4" maxlength="500" placeholder="Enter your wish here..."><%= user.wish || '' %></textarea>
+            <section class="dashboard-panel game-panel" data-tab-panel="game">
+                <div class="game-hero">
+                    <div class="game-hero-copy">
+                        <span class="hero-kicker">СВЯТКОВИЙ ОБМІН ПОДАРУНКАМИ</span>
+                        <h2>Привіт, <span class="greeting-name"><%= user.username %></span>!</h2>
+                        <p>Час готувати сюрпризи — цього року ти станеш чиїмось Таємним Сантою.</p>
+                        <button class="btn btn-light" type="button" data-tab-target="profile">Заповнити вішліст <span aria-hidden="true">→</span></button>
+                    </div>
+                    <div class="hero-illustration" aria-hidden="true">
+                        <span class="hero-sparkle sparkle-one">✦</span>
+                        <span class="hero-sparkle sparkle-two">✧</span>
+                        <span class="hero-tree">🎄</span>
+                        <span class="hero-santa">🎅</span>
+                        <span class="hero-snowman">⛄</span>
+                    </div>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">УСЕ ВАЖЛИВЕ</p>
+                        <h2>Деталі гри</h2>
+                    </div>
+                </div>
+
+                <div class="game-detail-grid">
+                    <article class="game-detail-card">
+                        <span class="detail-icon" aria-hidden="true">📝</span>
+                        <p>Заповни вішліст до</p>
+                        <strong>15.12 · 00:00</strong>
+                    <small>Додай до 5 ідей подарунків</small>
+                    </article>
+                    <article class="game-detail-card">
+                        <span class="detail-icon" aria-hidden="true">🎁</span>
+                        <p>Зустрічаємося</p>
+                        <strong>31 грудня</strong>
+                        <small>Візьми подарунок із собою та поклади під ялинку</small>
+                    </article>
+                    <article class="game-detail-card">
+                        <span class="detail-icon" aria-hidden="true">💰</span>
+                        <p>Орієнтовний бюджет</p>
+                        <strong>600 грн</strong>
+                        <small>Це рекомендація, а не обмеження</small>
+                    </article>
+                </div>
+
+                <% if (isSelectionActive) { %>
+                    <div class="recipient-preview">
+                        <span class="recipient-preview-icon" aria-hidden="true">🦊</span>
+                        <div>
+                            <p class="eyebrow">ТВОЄ ПРИЗНАЧЕННЯ</p>
+                            <strong><%= assignedUser ? assignedUser.username : 'Результат готується' %></strong>
                         </div>
-                        <button type="submit" class="btn btn-primary">Save Wish</button>
-                    </form>
-                    <div id="wishMessage" class="message"></div>
+                        <button class="text-button" type="button" data-tab-target="teammate">Переглянути <span aria-hidden="true">→</span></button>
+                    </div>
+                <% } %>
+
+                <div class="game-bottom-grid">
+                    <section class="rules-card">
+                        <p class="eyebrow">ПРАВИЛА</p>
+                        <h2>Як граємо?</h2>
+                        <ol>
+                            <li>Заповни свої побажання до 15.12 о 00:00.</li>
+                            <li>Додай ID своєї половинки у виключення. Щоб не дарувати одне одному, кожен із вас має виключити ID іншого.</li>
+                            <li>Починаючи з 15.12, заходь і перевіряй результат жеребкування.</li>
+                            <li>31.12 бери подарунок із собою та клади його під ялинку.</li>
+                        </ol>
+                        <button class="text-button" type="button" data-tab-target="profile">Налаштувати виключення <span aria-hidden="true">→</span></button>
+                    </section>
+                    <aside class="service-note">
+                        <span class="service-note-icon" aria-hidden="true">❄️</span>
+                        <h3>Невеличке технічне уточнення</h3>
+                        <p>Оскільки сервіс безкоштовний, після 15 хвилин без активності сервер переходить у режим сну. Під час наступного відвідування йому може знадобитися до хвилини, щоб запуститися. Це відбувається на сервері, а не на твоєму пристрої.</p>
+                    </aside>
+                </div>
+            </section>
+
+            <section class="dashboard-panel profile-panel" data-tab-panel="profile" hidden>
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">ТВОЇ НАЛАШТУВАННЯ</p>
+                        <h2>Мій профіль</h2>
+                    </div>
                 </div>
 
-                <div class="exclusion-card">
-                    <h2>Exclude Users</h2>
-                    <p class="info-note">Enter a user ID to exclude them from being your Secret Santa recipient.</p>
-                    <form id="excludeForm">
-                        <div class="form-group">
-                            <label for="excludeUserId">User ID</label>
-                            <div class="input-group">
-                                <input type="text" id="excludeUserId" name="userId" placeholder="Enter user ID" required>
-                                <button type="submit" class="btn btn-primary">Exclude</button>
+                <div class="profile-layout">
+                    <section class="profile-card">
+                        <div class="profile-card-heading">
+                            <span class="large-avatar" id="profileAvatar" aria-hidden="true"><%= user.avatar || avatarOptions[0] %></span>
+                            <div>
+                                <p class="eyebrow">УЧАСНИК ГРИ</p>
+                                <h3 id="usernameDisplay"><%= user.username %></h3>
                             </div>
+                            <% if (!isSelectionActive || !user.assignedTo) { %>
+                                <button class="icon-button" id="editUsernameBtn" type="button" title="Змінити ім’я" aria-label="Змінити ім’я">✏️</button>
+                            <% } %>
                         </div>
-                    </form>
-                    <div id="excludeMessage" class="message"></div>
+                        <% if (!isSelectionActive || !user.assignedTo) { %>
+                            <div class="username-editor" id="usernameEditor" hidden>
+                                <label for="usernameInput">Ім’я користувача</label>
+                                <div class="inline-form">
+                                    <input type="text" id="usernameInput" value="<%= user.username %>" minlength="3" maxlength="30">
+                                    <button class="btn btn-primary" id="saveUsernameBtn" type="button">Зберегти</button>
+                                    <button class="btn btn-muted" id="cancelUsernameBtn" type="button">Скасувати</button>
+                                </div>
+                            </div>
+                        <% } %>
+                        <div class="avatar-picker-block">
+                            <div class="avatar-picker-heading">
+                                <p class="eyebrow">ТВІЙ СВЯТКОВИЙ АВАТАР</p>
+                                <p class="avatar-picker-hint">Обери емодзі, який бачитимуть учасники</p>
+                            </div>
+                            <div class="avatar-options" id="avatarPicker" role="group" aria-label="Обрати емодзі-аватар">
+                                <% avatarOptions.forEach(avatar => { %>
+                                    <button
+                                        class="avatar-option <%= (user.avatar || avatarOptions[0]) === avatar ? 'is-selected' : '' %>"
+                                        type="button"
+                                        data-avatar="<%= avatar %>"
+                                        aria-label="Обрати аватар <%= avatar %>"
+                                        aria-pressed="<%= (user.avatar || avatarOptions[0]) === avatar %>"
+                                        title="Обрати <%= avatar %>">
+                                        <%= avatar %>
+                                    </button>
+                                <% }); %>
+                            </div>
+                            <form class="custom-avatar-form" id="customAvatarForm">
+                                <label for="customAvatarInput">Або додай будь-який емодзі</label>
+                                <div class="inline-form">
+                                    <span class="custom-avatar-preview" id="customAvatarPreview" title="Твій поточний аватар" aria-hidden="true"><%= user.avatar || avatarOptions[0] %></span>
+                                    <input
+                                        type="text"
+                                        id="customAvatarInput"
+                                        maxlength="32"
+                                        value="<%= avatarOptions.includes(user.avatar || avatarOptions[0]) ? '' : user.avatar %>"
+                                        placeholder="Встав емодзі"
+                                        autocomplete="off">
+                                    <button class="btn btn-secondary" type="submit">Застосувати</button>
+                                </div>
+                                <small class="custom-avatar-hint">На Windows натисни Win + . або скористайся емодзі-клавіатурою пристрою.</small>
+                            </form>
+                            <p class="inline-message" id="avatarMessage" role="status" aria-live="polite"></p>
+                        </div>
+                        <div class="profile-id">
+                            <div>
+                                <p class="eyebrow">ТВІЙ ID УЧАСНИКА</p>
+                                <strong class="user-id"><%= user.userId %></strong>
+                            </div>
+                            <button class="icon-button" type="button" onclick="copyUserId()" title="Скопіювати ID" aria-label="Скопіювати ID">📋</button>
+                        </div>
+                        <p class="profile-hint">Поділися ID з друзями, щоб вони могли додати тебе до своїх виключень.</p>
+                    </section>
 
-                    <% if (user.excludedUsers && user.excludedUsers.length > 0) { %>
+                    <section class="wishlist-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="eyebrow">ІДЕЇ ДЛЯ ПОДАРУНКУ</p>
+                                <h3>Мій вішліст</h3>
+                            </div>
+                            <span class="wishlist-count" id="wishCount"><%= user.wishlistItems.length %>/5</span>
+                        </div>
+                        <% if (!isSelectionActive || !user.assignedTo) { %>
+                            <p class="card-description">Додай до 5 варіантів. Можна вказувати посилання, розмір або інші деталі.</p>
+                            <form id="wishForm">
+                                <div class="inline-form wishlist-entry">
+                                    <input type="text" id="wishItemInput" maxlength="500" placeholder="Наприклад: теплі рукавички або посилання">
+                                    <button class="btn btn-secondary" id="addWishItemBtn" type="button">＋ Додати</button>
+                                </div>
+                                <ul class="wishlist-items" id="wishlistItems">
+                                    <% user.wishlistItems.forEach(wish => { %>
+                                        <li class="wishlist-item">
+                                            <span><%= wish %></span>
+                                            <button class="icon-button remove-wish-item" type="button" aria-label="Видалити побажання">×</button>
+                                        </li>
+                                    <% }); %>
+                                </ul>
+                                <p class="inline-message" id="wishMessage" role="status"></p>
+                                <button class="btn btn-primary save-wishlist-btn" type="submit">Зберегти вішліст</button>
+                            </form>
+                        <% } else { %>
+                            <ul class="wishlist-items read-only-wishlist">
+                                <% user.wishlistItems.forEach(wish => { %>
+                                    <li class="wishlist-item"><span><%= wish %></span></li>
+                                <% }); %>
+                            </ul>
+                            <p class="card-description">Після жеребкування редагування вішліста недоступне.</p>
+                        <% } %>
+
+                        <section class="dont-gift-section" aria-labelledby="dontGiftHeading">
+                            <div class="dont-gift-heading">
+                                <span class="detail-icon" aria-hidden="true">🚫</span>
+                                <div>
+                                    <p class="eyebrow">ВАЖЛИВО ДЛЯ ТВОГО САНТИ</p>
+                                    <h4 id="dontGiftHeading">Що тобі точно не дарувати?</h4>
+                                </div>
+                            </div>
+                            <p class="dont-gift-help">Напиши про алергії, небажані речі чи інші обмеження. Після жеребкування нотатку побачить той, хто даруватиме тобі подарунок.</p>
+                            <% if (!isSelectionActive || !user.assignedTo) { %>
+                                <form id="dontGiftForm">
+                                    <label class="visually-hidden" for="dontGiftInput">Що точно не дарувати</label>
+                                    <textarea id="dontGiftInput" name="dontGift" maxlength="500" rows="3" placeholder="Наприклад: не дарувати солодощі, маю алергію на горіхи"><%= user.dontGift || '' %></textarea>
+                                    <div class="dont-gift-form-footer">
+                                        <small><span id="dontGiftCount"><%= (user.dontGift || '').length %></span>/500 символів</small>
+                                        <button class="btn btn-secondary" type="submit">Зберегти нотатку</button>
+                                    </div>
+                                    <p class="inline-message" id="dontGiftMessage" role="status" aria-live="polite"></p>
+                                </form>
+                            <% } else { %>
+                                <p class="dont-gift-readonly"><%= user.dontGift || 'Обмежень не вказано.' %></p>
+                                <p class="locked-note">Після жеребкування редагувати нотатку не можна.</p>
+                            <% } %>
+                        </section>
+                    </section>
+
+                    <section class="exclusions-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="eyebrow">КЕРУЙ ЖЕРЕБКУВАННЯМ</p>
+                                <h3>Кого виключити?</h3>
+                            </div>
+                            <span class="detail-icon" aria-hidden="true">🚫</span>
+                        </div>
+                        <p class="card-description">Вкажи ID учасника, якому не хочеш дарувати подарунок. Щоб виключити взаємне призначення, додайте ID одне одного обоє.</p>
+                        <% if (!isSelectionActive || !user.assignedTo) { %>
+                            <form id="excludeForm">
+                                <label for="excludeUserId">ID учасника</label>
+                                <div class="inline-form">
+                                    <input type="text" id="excludeUserId" name="userId" placeholder="Введи ID учасника" required>
+                                    <button class="btn btn-secondary" type="submit">Виключити</button>
+                                </div>
+                            </form>
+                            <p class="inline-message" id="excludeMessage" role="status"></p>
+                        <% } else { %>
+                            <p class="locked-note">Виключення не можна змінювати після жеребкування.</p>
+                        <% } %>
                         <div class="excluded-list">
-                            <h3>Excluded Users:</h3>
-                            <ul>
+                            <h4>Список виключень</h4>
+                            <p class="empty-state" id="exclusionEmpty" <%= user.excludedUsers.length ? 'hidden' : '' %>>Поки що нікого не виключено.</p>
+                            <ul class="wishlist-items" id="excludedUsersList">
                                 <% user.excludedUsers.forEach(userId => { %>
-                                    <li>
+                                    <li class="wishlist-item exclusion-item">
                                         <span>ID: <%= userId %></span>
-                                        <button class="btn-remove" onclick="removeExclusion('<%= userId %>')">Remove</button>
+                                        <% if (!isSelectionActive || !user.assignedTo) { %>
+                                            <button class="icon-button remove-exclusion" type="button" data-user-id="<%= userId %>" aria-label="Скасувати виключення">×</button>
+                                        <% } %>
                                     </li>
                                 <% }); %>
                             </ul>
                         </div>
-                    <% } %>
+                    </section>
                 </div>
-            <% } %>
+            </section>
 
-            <% if (isSelectionActive && user.excludedUsers && user.excludedUsers.length > 0) { %>
-                <div class="exclusion-card">
-                    <h2>Your Exclusions</h2>
-                    <p class="info-note">These are the users you excluded from being your Secret Santa recipient.</p>
-                    <div class="excluded-list">
-                        <ul>
-                            <% user.excludedUsers.forEach(userId => { %>
-                                <li>
-                                    <span>ID: <%= userId %></span>
-                                </li>
-                            <% }); %>
-                        </ul>
+            <% if (isSelectionActive) { %>
+                <section class="dashboard-panel teammate-panel" data-tab-panel="teammate" hidden>
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">ТВОЄ ПРИЗНАЧЕННЯ</p>
+                            <h2>Кому ти даруєш?</h2>
+                        </div>
                     </div>
-                </div>
+                    <% if (assignedUser) { %>
+                        <section class="teammate-card">
+                            <div class="teammate-avatar" aria-hidden="true"><%= assignedUser.avatar || avatarOptions[0] %></div>
+                            <p class="eyebrow">ТВІЙ ОТРИМУВАЧ</p>
+                            <h3><%= assignedUser.username %></h3>
+                            <p class="card-description">Ось побажання, які допоможуть обрати подарунок:</p>
+                            <% if (assignedUser.wishlistItems.length > 0) { %>
+                                <ul class="teammate-wishlist">
+                                    <% assignedUser.wishlistItems.forEach(wish => { %>
+                                        <li><span aria-hidden="true">🎁</span><span><%= wish %></span></li>
+                                    <% }); %>
+                                </ul>
+                            <% } else { %>
+                                <p class="empty-state">Учасник ще не додав побажань. Можеш підготувати сюрприз!</p>
+                            <% } %>
+                            <section class="recipient-restrictions" aria-labelledby="recipientRestrictionsHeading">
+                                <h4 id="recipientRestrictionsHeading">🚫 Що точно не дарувати</h4>
+                                <p><%= assignedUser.dontGift || 'Отримувач не вказав обмежень щодо подарунків.' %></p>
+                            </section>
+                            <p class="gift-reminder">Не забудь: 31.12 бери подарунок із собою та клади під ялинку.</p>
+                        </section>
+                    <% } else { %>
+                        <section class="teammate-card waiting-card">
+                            <span class="large-avatar" aria-hidden="true">🎄</span>
+                            <h3>Результат ще готується</h3>
+                            <p>Твоє призначення поки не з’явилося. Зачекай трохи та онови сторінку.</p>
+                        </section>
+                    <% } %>
+                </section>
             <% } %>
-        </div>
+        </main>
     </div>
 
     <script>
-        // Copy user ID to clipboard
-        function copyUserId() {
-            const userId = '<%= user.userId %>';
-            navigator.clipboard.writeText(userId).then(() => {
-                alert('User ID copied to clipboard!');
+        const tabTitles = {
+            game: 'Інформація про гру',
+            profile: 'Мій профіль',
+            teammate: 'Кому я дарую'
+        };
+
+        document.querySelectorAll('[data-tab-target]').forEach(button => {
+            button.addEventListener('click', () => {
+                const target = button.dataset.tabTarget;
+                const panel = document.querySelector(`[data-tab-panel="${target}"]`);
+                if (!panel) return;
+
+                document.querySelectorAll('[data-tab-panel]').forEach(item => {
+                    item.hidden = item !== panel;
+                });
+                document.querySelectorAll('.sidebar-link[data-tab-target]').forEach(item => {
+                    const isActive = item.dataset.tabTarget === target;
+                    item.classList.toggle('is-active', isActive);
+                    if (isActive) {
+                        item.setAttribute('aria-current', 'page');
+                    } else {
+                        item.removeAttribute('aria-current');
+                    }
+                });
+                document.getElementById('pageTitle').textContent = tabTitles[target];
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             });
+        });
+
+        const wishlist = document.getElementById('wishlistItems');
+        const wishCount = document.getElementById('wishCount');
+        const wishMessage = document.getElementById('wishMessage');
+        const wishInput = document.getElementById('wishItemInput');
+        const maxWishes = 5;
+
+        function updateWishCount() {
+            if (!wishlist || !wishCount) return;
+            wishCount.textContent = `${wishlist.children.length}/${maxWishes}`;
         }
 
-        // Wish form submission
-        document.getElementById('wishForm')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const wish = document.getElementById('wish').value;
-            const messageDiv = document.getElementById('wishMessage');
-            
+        function showWishMessage(message, isError) {
+            if (!wishMessage) return;
+            wishMessage.textContent = message;
+            wishMessage.className = `inline-message ${isError ? 'is-error' : 'is-success'}`;
+        }
+
+        document.getElementById('addWishItemBtn')?.addEventListener('click', () => {
+            const wish = wishInput.value.trim();
+            if (!wish) {
+                showWishMessage('Спочатку введи побажання.', true);
+                return;
+            }
+            if (wishlist.children.length >= maxWishes) {
+                showWishMessage('Можна додати не більше ніж 5 побажань.', true);
+                return;
+            }
+
+            const item = document.createElement('li');
+            item.className = 'wishlist-item';
+            const text = document.createElement('span');
+            text.textContent = wish;
+            const removeButton = document.createElement('button');
+            removeButton.className = 'icon-button remove-wish-item';
+            removeButton.type = 'button';
+            removeButton.textContent = '×';
+            removeButton.setAttribute('aria-label', 'Видалити побажання');
+            item.append(text, removeButton);
+            wishlist.appendChild(item);
+            wishInput.value = '';
+            showWishMessage('', false);
+            updateWishCount();
+            wishInput.focus();
+        });
+
+        wishlist?.addEventListener('click', event => {
+            const button = event.target.closest('.remove-wish-item');
+            if (!button) return;
+            button.closest('.wishlist-item').remove();
+            updateWishCount();
+            showWishMessage('', false);
+        });
+
+        document.getElementById('wishForm')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const wishes = Array.from(wishlist.querySelectorAll('.wishlist-item > span'), item => item.textContent.trim());
             try {
                 const response = await fetch('/dashboard/wish', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                    },
-                    body: new URLSearchParams({ wish })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ wishes })
                 });
-                
                 const data = await response.json();
-                messageDiv.textContent = data.message;
-                messageDiv.className = data.success ? 'message success' : 'message error';
-                
-                if (data.success) {
-                    setTimeout(() => {
-                        messageDiv.textContent = '';
-                        messageDiv.className = 'message';
-                    }, 3000);
-                }
+                showWishMessage(data.message, !data.success);
             } catch (error) {
-                messageDiv.textContent = 'An error occurred';
-                messageDiv.className = 'message error';
+                showWishMessage('Не вдалося зберегти вішліст. Спробуй ще раз.', true);
             }
         });
 
-        // Exclude form submission
-        document.getElementById('excludeForm')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const userId = document.getElementById('excludeUserId').value;
-            const messageDiv = document.getElementById('excludeMessage');
-            
+        const dontGiftForm = document.getElementById('dontGiftForm');
+        const dontGiftInput = document.getElementById('dontGiftInput');
+        const dontGiftCount = document.getElementById('dontGiftCount');
+        const dontGiftMessage = document.getElementById('dontGiftMessage');
+
+        dontGiftInput?.addEventListener('input', () => {
+            dontGiftCount.textContent = dontGiftInput.value.length;
+        });
+
+        dontGiftForm?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const submitButton = dontGiftForm.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            dontGiftMessage.textContent = 'Зберігаємо нотатку…';
+            dontGiftMessage.className = 'inline-message';
+
+            try {
+                const response = await fetch('/dashboard/dont-gift', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dontGift: dontGiftInput.value })
+                });
+                const data = await response.json();
+                dontGiftMessage.textContent = data.message;
+                dontGiftMessage.className = `inline-message ${data.success ? 'is-success' : 'is-error'}`;
+            } catch (error) {
+                console.error('Gift restriction update failed:', error);
+                dontGiftMessage.textContent = 'Не вдалося зберегти нотатку. Спробуй ще раз.';
+                dontGiftMessage.className = 'inline-message is-error';
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+
+        const avatarPicker = document.getElementById('avatarPicker');
+        const avatarMessage = document.getElementById('avatarMessage');
+        const customAvatarForm = document.getElementById('customAvatarForm');
+        const customAvatarInput = document.getElementById('customAvatarInput');
+        const customAvatarPreview = document.getElementById('customAvatarPreview');
+
+        async function saveAvatar(avatar) {
+            const options = avatarPicker.querySelectorAll('button[data-avatar]');
+            const submitButton = customAvatarForm.querySelector('button[type="submit"]');
+            options.forEach(option => { option.disabled = true; });
+            submitButton.disabled = true;
+            avatarMessage.textContent = 'Зберігаємо аватар…';
+            avatarMessage.className = 'inline-message';
+
+            try {
+                const response = await fetch('/dashboard/avatar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ avatar })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    avatarMessage.textContent = data.message || 'Не вдалося зберегти аватар.';
+                    avatarMessage.className = 'inline-message is-error';
+                    return;
+                }
+
+                options.forEach(option => {
+                    const isSelected = option.dataset.avatar === data.avatar;
+                    option.classList.toggle('is-selected', isSelected);
+                    option.setAttribute('aria-pressed', String(isSelected));
+                });
+                const isSuggestedAvatar = Array.from(options).some(option => option.dataset.avatar === data.avatar);
+                document.getElementById('profileAvatar').textContent = data.avatar;
+                document.getElementById('headerAvatar').textContent = data.avatar;
+                customAvatarPreview.textContent = data.avatar;
+                customAvatarInput.value = isSuggestedAvatar ? '' : data.avatar;
+                avatarMessage.textContent = data.message;
+                avatarMessage.className = 'inline-message is-success';
+            } catch (error) {
+                console.error('Avatar update failed:', error);
+                avatarMessage.textContent = 'Не вдалося зберегти аватар. Спробуй ще раз.';
+                avatarMessage.className = 'inline-message is-error';
+            } finally {
+                options.forEach(option => { option.disabled = false; });
+                submitButton.disabled = false;
+            }
+        }
+
+        avatarPicker?.addEventListener('click', async event => {
+            const button = event.target.closest('button[data-avatar]');
+            if (!button || button.classList.contains('is-selected')) return;
+            await saveAvatar(button.dataset.avatar);
+        });
+
+        customAvatarForm?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const avatar = customAvatarInput.value.trim();
+            if (!avatar) {
+                avatarMessage.textContent = 'Встав емодзі, який хочеш використати як аватар.';
+                avatarMessage.className = 'inline-message is-error';
+                customAvatarInput.focus();
+                return;
+            }
+
+            await saveAvatar(avatar);
+        });
+
+        function renderExclusion(userId) {
+            const item = document.createElement('li');
+            item.className = 'wishlist-item exclusion-item';
+            const text = document.createElement('span');
+            text.textContent = `ID: ${userId}`;
+            const removeButton = document.createElement('button');
+            removeButton.className = 'icon-button remove-exclusion';
+            removeButton.type = 'button';
+            removeButton.dataset.userId = userId;
+            removeButton.textContent = '×';
+            removeButton.setAttribute('aria-label', 'Скасувати виключення');
+            item.append(text, removeButton);
+            document.getElementById('excludedUsersList').appendChild(item);
+        }
+
+        document.getElementById('excludeForm')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const input = document.getElementById('excludeUserId');
+            const message = document.getElementById('excludeMessage');
             try {
                 const response = await fetch('/dashboard/exclude', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                    },
-                    body: new URLSearchParams({ userId })
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ userId: input.value.trim() })
                 });
-                
                 const data = await response.json();
-                messageDiv.textContent = data.message;
-                messageDiv.className = data.success ? 'message success' : 'message error';
-                
+                message.textContent = data.message;
+                message.className = `inline-message ${data.success ? 'is-success' : 'is-error'}`;
                 if (data.success) {
-                    document.getElementById('excludeUserId').value = '';
-                    setTimeout(() => {
-                        location.reload();
-                    }, 1000);
+                    renderExclusion(input.value.trim());
+                    input.value = '';
+                    document.getElementById('exclusionEmpty').hidden = true;
                 }
             } catch (error) {
-                messageDiv.textContent = 'An error occurred';
-                messageDiv.className = 'message error';
+                message.textContent = 'Сталася помилка. Спробуй ще раз.';
+                message.className = 'inline-message is-error';
             }
         });
 
-        // Remove exclusion
-        async function removeExclusion(userId) {
-            if (!confirm('Remove this exclusion?')) return;
-            
+        document.getElementById('excludedUsersList')?.addEventListener('click', async event => {
+            const button = event.target.closest('.remove-exclusion');
+            if (!button) return;
+            if (!confirm('Скасувати це виключення?')) return;
+
             try {
                 const response = await fetch('/dashboard/remove-exclusion', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                    },
-                    body: new URLSearchParams({ userId })
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ userId: button.dataset.userId })
                 });
-                
                 const data = await response.json();
-                if (data.success) {
-                    location.reload();
-                } else {
+                if (!data.success) {
                     alert(data.message);
+                    return;
                 }
+                button.closest('.wishlist-item').remove();
+                document.getElementById('exclusionEmpty').hidden = document.getElementById('excludedUsersList').children.length > 0;
             } catch (error) {
-                alert('An error occurred');
+                alert('Не вдалося скасувати виключення.');
             }
+        });
+
+        function copyUserId() {
+            navigator.clipboard.writeText('<%= user.userId %>').then(() => {
+                const copyButton = document.querySelector('.profile-id .icon-button');
+                copyButton.textContent = '✓';
+                setTimeout(() => { copyButton.textContent = '📋'; }, 1500);
+            }).catch(error => {
+                console.error('Could not copy user ID:', error);
+                alert('Не вдалося скопіювати ID.');
+            });
         }
 
-        // Username editing functions
-        let originalUsername = '<%= user.username %>';
-        
-        function toggleUsernameEdit() {
-            const display = document.getElementById('usernameDisplay');
-            const input = document.getElementById('usernameInput');
-            const editBtn = document.getElementById('editUsernameBtn');
-            const saveBtn = document.getElementById('saveUsernameBtn');
-            const cancelBtn = document.getElementById('cancelUsernameBtn');
-            
-            if (display && input && editBtn && saveBtn && cancelBtn) {
-                display.style.display = 'none';
-                input.style.display = 'inline';
-                editBtn.style.display = 'none';
-                saveBtn.style.display = 'inline';
-                cancelBtn.style.display = 'inline';
-                input.focus();
-                input.select();
-            }
-        }
-        
-        function cancelUsernameEdit() {
-            const display = document.getElementById('usernameDisplay');
-            const input = document.getElementById('usernameInput');
-            const editBtn = document.getElementById('editUsernameBtn');
-            const saveBtn = document.getElementById('saveUsernameBtn');
-            const cancelBtn = document.getElementById('cancelUsernameBtn');
-            
-            if (display && input && editBtn && saveBtn && cancelBtn) {
-                input.value = originalUsername;
-                display.style.display = 'inline';
-                input.style.display = 'none';
-                editBtn.style.display = 'inline';
-                saveBtn.style.display = 'none';
-                cancelBtn.style.display = 'none';
-            }
-        }
-        
-        async function saveUsername() {
-            const input = document.getElementById('usernameInput');
-            if (!input) return;
-            
-            const newUsername = input.value.trim();
-            
-            if (!newUsername) {
-                alert('Username cannot be empty');
+        const usernameEditor = document.getElementById('usernameEditor');
+        const usernameInput = document.getElementById('usernameInput');
+        const usernameDisplay = document.getElementById('usernameDisplay');
+        const headerUsername = document.getElementById('headerUsername');
+        let originalUsername = usernameDisplay?.textContent || '';
+
+        document.getElementById('editUsernameBtn')?.addEventListener('click', () => {
+            usernameEditor.hidden = false;
+            usernameInput.focus();
+            usernameInput.select();
+        });
+
+        document.getElementById('cancelUsernameBtn')?.addEventListener('click', () => {
+            usernameInput.value = originalUsername;
+            usernameEditor.hidden = true;
+        });
+
+        document.getElementById('saveUsernameBtn')?.addEventListener('click', async () => {
+            const username = usernameInput.value.trim();
+            if (username.length < 3 || username.length > 30) {
+                alert('Ім’я має містити від 3 до 30 символів.');
                 return;
             }
-            
-            if (newUsername.length < 3) {
-                alert('Username must be at least 3 characters long');
-                return;
-            }
-            
-            if (newUsername.length > 30) {
-                alert('Username must be no more than 30 characters long');
-                return;
-            }
-            
-            if (newUsername === originalUsername) {
-                cancelUsernameEdit();
-                return;
-            }
-            
+
             try {
                 const response = await fetch('/dashboard/username', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                    },
-                    body: new URLSearchParams({ username: newUsername })
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ username })
                 });
-                
                 const data = await response.json();
-                if (data.success) {
-                    originalUsername = newUsername;
-                    const display = document.getElementById('usernameDisplay');
-                    if (display) {
-                        display.textContent = newUsername;
-                    }
-                    cancelUsernameEdit();
-                    // Show success message
-                    const messageDiv = document.createElement('div');
-                    messageDiv.className = 'message success';
-                    messageDiv.textContent = 'Username updated successfully!';
-                    messageDiv.style.marginTop = '10px';
-                    const infoCard = document.querySelector('.info-card');
-                    if (infoCard) {
-                        infoCard.appendChild(messageDiv);
-                        setTimeout(() => {
-                            messageDiv.remove();
-                        }, 3000);
-                    }
-                } else {
-                    alert(data.message || 'Failed to update username');
+                if (!data.success) {
+                    alert(data.message);
+                    return;
                 }
-            } catch (error) {
-                alert('An error occurred while updating username');
-            }
-        }
-        
-        // Allow Enter key to save username, Escape to cancel
-        document.addEventListener('DOMContentLoaded', () => {
-            const usernameInput = document.getElementById('usernameInput');
-            if (usernameInput) {
-                usernameInput.addEventListener('keypress', (e) => {
-                    if (e.key === 'Enter') {
-                        saveUsername();
-                    } else if (e.key === 'Escape') {
-                        cancelUsernameEdit();
-                    }
+                originalUsername = username;
+                usernameDisplay.textContent = username;
+                headerUsername.textContent = username;
+                document.querySelectorAll('.greeting-name').forEach(element => {
+                    element.textContent = username;
                 });
+                usernameEditor.hidden = true;
+            } catch (error) {
+                alert('Не вдалося змінити ім’я. Спробуй ще раз.');
             }
         });
+
+        usernameInput?.addEventListener('keydown', event => {
+            if (event.key === 'Enter') document.getElementById('saveUsernameBtn').click();
+            if (event.key === 'Escape') document.getElementById('cancelUsernameBtn').click();
+        });
+
+        updateWishCount();
     </script>
 </body>
 </html>
-

@@ -22,8 +22,8 @@ const requireAdmin = async (req, res, next) => {
 router.get('/', requireAdmin, async (req, res) => {
   try {
     const selection = await Selection.findOne();
-    const users = await User.find({}).select('username userId wish excludedUsers _id');
-    const pairings = await Pairing.find({}).populate('santa recipient', 'username userId wish');
+    const users = await User.find({}).select('username userId wishes wish excludedUsers avatar dontGift _id');
+    const pairings = await Pairing.find({}).populate('santa recipient', 'username userId wishes wish avatar dontGift');
     
     res.render('admin', {
       selection,
@@ -38,7 +38,7 @@ router.get('/', requireAdmin, async (req, res) => {
       selection: null,
       users: [],
       pairings: [],
-      error: 'An error occurred',
+      error: 'Сталася помилка',
       success: null,
       session: req.session
     });
@@ -51,14 +51,14 @@ router.post('/start-selection', requireAdmin, async (req, res) => {
     // Check if selection already active
     let selection = await Selection.findOne();
     if (selection && selection.isActive) {
-      return res.json({ success: false, message: 'Selection is already active' });
+      return res.json({ success: false, message: 'Жеребкування вже активне' });
     }
     
     // Get all users
     const users = await User.find({});
     
     if (users.length < 2) {
-      return res.json({ success: false, message: 'Need at least 2 users to start selection' });
+      return res.json({ success: false, message: 'Для жеребкування потрібно щонайменше 2 учасники' });
     }
     
     // Clear previous pairings
@@ -96,10 +96,10 @@ router.post('/start-selection', requireAdmin, async (req, res) => {
     selection.startedBy = req.session.userId;
     await selection.save();
     
-    res.json({ success: true, message: 'Secret Santa selection completed successfully!' });
+    res.json({ success: true, message: 'Жеребкування успішно завершено!' });
   } catch (error) {
     console.error('Selection error:', error);
-    res.json({ success: false, message: 'An error occurred during selection' });
+    res.json({ success: false, message: 'Під час жеребкування сталася помилка' });
   }
 });
 
@@ -117,9 +117,9 @@ router.post('/reset-selection', requireAdmin, async (req, res) => {
     await Pairing.deleteMany({});
     await User.updateMany({}, { $set: { assignedTo: null, assignedBy: null } });
     
-    res.json({ success: true, message: 'Selection reset successfully' });
+    res.json({ success: true, message: 'Жеребкування успішно скинуто' });
   } catch (error) {
-    res.json({ success: false, message: 'An error occurred' });
+    res.json({ success: false, message: 'Сталася помилка' });
   }
 });
 
@@ -130,17 +130,17 @@ router.post('/delete-selection', requireAdmin, async (req, res) => {
     await Pairing.deleteMany({});
     await User.updateMany({}, { $set: { assignedTo: null, assignedBy: null } });
     
-    res.json({ success: true, message: 'Selection deleted completely' });
+    res.json({ success: true, message: 'Жеребкування повністю видалено' });
   } catch (error) {
     console.error('Delete selection error:', error);
-    res.json({ success: false, message: 'An error occurred' });
+    res.json({ success: false, message: 'Сталася помилка' });
   }
 });
 
 // Secret Santa selection algorithm with exclusions
 function performSecretSantaSelection(users) {
   if (users.length < 2) {
-    return { success: false, message: 'Need at least 2 users' };
+    return { success: false, message: 'Для жеребкування потрібно щонайменше 2 учасники' };
   }
   
   const pairings = [];
@@ -189,7 +189,7 @@ function performSecretSantaSelection(users) {
     }
   }
   
-  return { success: false, message: 'Could not create valid pairings with current exclusions. Please adjust exclusions.' };
+  return { success: false, message: 'Не вдалося створити коректні пари з поточними виключеннями. Змініть список виключень.' };
 }
 
 // Delete user
@@ -200,18 +200,18 @@ router.delete('/user/:userId', requireAdmin, async (req, res) => {
     
     // Prevent admin from deleting themselves
     if (userId === currentUserId) {
-      return res.json({ success: false, message: 'You cannot delete your own account' });
+      return res.json({ success: false, message: 'Не можна видалити власний обліковий запис' });
     }
     
     const user = await User.findById(userId);
     if (!user) {
-      return res.json({ success: false, message: 'User not found' });
+      return res.json({ success: false, message: 'Учасника не знайдено' });
     }
     
     // Check if selection is active - if so, prevent deletion
     const selection = await Selection.findOne();
     if (selection && selection.isActive) {
-      return res.json({ success: false, message: 'Cannot delete users while selection is active. Reset selection first.' });
+      return res.json({ success: false, message: 'Не можна видаляти учасників під час активного жеребкування. Спочатку скиньте його.' });
     }
     
     // Delete user's pairings if any
@@ -237,10 +237,10 @@ router.delete('/user/:userId', requireAdmin, async (req, res) => {
     // Delete the user
     await User.findByIdAndDelete(userId);
     
-    res.json({ success: true, message: 'User deleted successfully' });
+    res.json({ success: true, message: 'Учасника успішно видалено' });
   } catch (error) {
     console.error('Delete user error:', error);
-    res.json({ success: false, message: 'An error occurred while deleting the user' });
+    res.json({ success: false, message: 'Під час видалення учасника сталася помилка' });
   }
 });
 

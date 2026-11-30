@@ -30,17 +30,23 @@ router.get('/', requireAuth, async (req, res) => {
       return res.redirect('/login');
     }
     console.log('✅ User found:', user.username);
+
+    if (user.wishes.length === 0 && user.wishlistItems.length > 0) {
+      user.wishes = user.wishlistItems;
+      await user.save();
+    }
     
     const selection = await Selection.findOne();
-    const isSelectionActive = selection && selection.isActive;
+    const isSelectionActive = Boolean(selection && selection.isActive);
     
     let assignedUser = null;
     if (isSelectionActive && user.assignedTo) {
-      assignedUser = await User.findById(user.assignedTo);
+      assignedUser = await User.findById(user.assignedTo).select('username wishes wish avatar dontGift');
     }
     
     res.render('dashboard', {
       user,
+      avatarEmojis: User.AVATARS,
       isSelectionActive,
       assignedUser,
       error: null,
@@ -50,9 +56,10 @@ router.get('/', requireAuth, async (req, res) => {
     console.error('❌ Dashboard error:', error);
     res.render('dashboard', {
       user: null,
+      avatarEmojis: User.AVATARS,
       isSelectionActive: false,
       assignedUser: null,
-      error: 'An error occurred',
+      error: 'Сталася помилка',
       success: null
     });
   }
@@ -61,21 +68,95 @@ router.get('/', requireAuth, async (req, res) => {
 // Update wish
 router.post('/wish', requireAuth, async (req, res) => {
   try {
-    const { wish } = req.body;
+    const submittedWishes = req.body.wishes !== undefined
+      ? req.body.wishes
+      : [req.body.wish || ''];
+    if (!Array.isArray(submittedWishes) || submittedWishes.some(wish => typeof wish !== 'string')) {
+      return res.status(400).json({ success: false, message: 'Надішліть список побажань у правильному форматі.' });
+    }
+
+    const wishes = submittedWishes.map(wish => wish.trim()).filter(Boolean);
+    if (wishes.length > 5) {
+      return res.status(400).json({ success: false, message: 'Можна додати не більше ніж 5 побажань.' });
+    }
+    if (wishes.some(wish => wish.length > 500)) {
+      return res.status(400).json({ success: false, message: 'Кожне побажання має містити не більше ніж 500 символів.' });
+    }
+
     const user = await User.findById(req.session.userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Учасника не знайдено.' });
+    }
     
     const selection = await Selection.findOne();
     // Allow wish updates if selection is not active, OR if user doesn't have an assignment yet
     if (selection && selection.isActive && user.assignedTo) {
-      return res.json({ success: false, message: 'Selection has already started. Cannot modify wish.' });
+      return res.json({ success: false, message: 'Жеребкування вже розпочалося. Змінити побажання неможливо.' });
     }
     
-    user.wish = wish || '';
+    user.wishes = wishes;
+    user.wish = wishes.join('\n');
     await user.save();
     
-    res.json({ success: true, message: 'Wish updated successfully' });
+    res.json({ success: true, message: 'Побажання успішно збережено' });
   } catch (error) {
-    res.json({ success: false, message: 'An error occurred' });
+    console.error('Wishlist update error:', error);
+    res.status(500).json({ success: false, message: 'Не вдалося зберегти вішліст. Спробуй ще раз.' });
+  }
+});
+
+// Update gift restrictions
+router.post('/dont-gift', requireAuth, async (req, res) => {
+  try {
+    if (!req.body || typeof req.body.dontGift !== 'string') {
+      return res.status(400).json({ success: false, message: 'Введи обмеження у правильному форматі.' });
+    }
+
+    const dontGift = req.body.dontGift.trim();
+    if (dontGift.length > 500) {
+      return res.status(400).json({ success: false, message: 'Нотатка має містити не більше ніж 500 символів.' });
+    }
+
+    const user = await User.findById(req.session.userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Учасника не знайдено.' });
+    }
+
+    const selection = await Selection.findOne();
+    if (selection && selection.isActive && user.assignedTo) {
+      return res.json({ success: false, message: 'Жеребкування вже розпочалося. Змінити нотатку неможливо.' });
+    }
+
+    user.dontGift = dontGift;
+    await user.save();
+
+    res.json({ success: true, message: 'Обмеження щодо подарунків збережено.' });
+  } catch (error) {
+    console.error('Gift restriction update error:', error);
+    res.status(500).json({ success: false, message: 'Не вдалося зберегти обмеження. Спробуй ще раз.' });
+  }
+});
+
+// Update avatar
+router.post('/avatar', requireAuth, async (req, res) => {
+  try {
+    const avatar = req.body && req.body.avatar;
+    if (!User.isValidAvatar(avatar)) {
+      return res.status(400).json({ success: false, message: 'Введи один коректний емодзі.' });
+    }
+
+    const user = await User.findById(req.session.userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Учасника не знайдено.' });
+    }
+
+    user.avatar = avatar.trim();
+    await user.save();
+
+    res.json({ success: true, message: 'Аватар збережено.', avatar: user.avatar });
+  } catch (error) {
+    console.error('Avatar update error:', error);
+    res.status(500).json({ success: false, message: 'Не вдалося зберегти аватар. Спробуй ще раз.' });
   }
 });
 
@@ -88,30 +169,30 @@ router.post('/exclude', requireAuth, async (req, res) => {
     const selection = await Selection.findOne();
     // Allow exclusion updates if selection is not active, OR if user doesn't have an assignment yet
     if (selection && selection.isActive && user.assignedTo) {
-      return res.json({ success: false, message: 'Selection has already started. Cannot modify exclusions.' });
+      return res.json({ success: false, message: 'Жеребкування вже розпочалося. Змінити виключення неможливо.' });
     }
     
     // Find user by userId
     const excludedUser = await User.findOne({ userId });
     if (!excludedUser) {
-      return res.json({ success: false, message: 'User ID not found' });
+      return res.json({ success: false, message: 'Учасника з таким ID не знайдено' });
     }
     
     if (excludedUser._id.toString() === user._id.toString()) {
-      return res.json({ success: false, message: 'Cannot exclude yourself' });
+      return res.json({ success: false, message: 'Не можна виключити себе' });
     }
     
     // Check if already excluded
     if (user.excludedUsers.includes(excludedUser.userId)) {
-      return res.json({ success: false, message: 'User already excluded' });
+      return res.json({ success: false, message: 'Цього учасника вже виключено' });
     }
     
     user.excludedUsers.push(excludedUser.userId);
     await user.save();
     
-    res.json({ success: true, message: 'User excluded successfully' });
+    res.json({ success: true, message: 'Учасника успішно виключено' });
   } catch (error) {
-    res.json({ success: false, message: 'An error occurred' });
+    res.json({ success: false, message: 'Сталася помилка' });
   }
 });
 
@@ -124,21 +205,21 @@ router.post('/remove-exclusion', requireAuth, async (req, res) => {
     const selection = await Selection.findOne();
     // Allow exclusion removal if selection is not active, OR if user doesn't have an assignment yet
     if (selection && selection.isActive && user.assignedTo) {
-      return res.json({ success: false, message: 'Selection has already started. Cannot modify exclusions.' });
+      return res.json({ success: false, message: 'Жеребкування вже розпочалося. Змінити виключення неможливо.' });
     }
     
     user.excludedUsers = user.excludedUsers.filter(id => id !== userId);
     await user.save();
     
-    res.json({ success: true, message: 'Exclusion removed successfully' });
+    res.json({ success: true, message: 'Виключення успішно скасовано' });
   } catch (error) {
-    res.json({ success: false, message: 'An error occurred' });
+    res.json({ success: false, message: 'Сталася помилка' });
   }
 });
 
 // Test route to verify router is working
 router.get('/test-route', (req, res) => {
-  res.json({ success: true, message: 'Dashboard router is working!' });
+  res.json({ success: true, message: 'Маршрут панелі учасника працює!' });
 });
 
 // Update username
@@ -155,34 +236,34 @@ router.post('/username', (req, res, next) => {
     const { username } = req.body;
     
     if (!username) {
-      return res.json({ success: false, message: 'Username is required' });
+      return res.json({ success: false, message: 'Вкажіть ім’я користувача' });
     }
     
     const user = await User.findById(req.session.userId);
     if (!user) {
-      return res.json({ success: false, message: 'User not found' });
+      return res.json({ success: false, message: 'Учасника не знайдено' });
     }
     
     // Validate username
     const trimmedUsername = username.trim();
     if (trimmedUsername.length < 3) {
-      return res.json({ success: false, message: 'Username must be at least 3 characters long' });
+      return res.json({ success: false, message: 'Ім’я користувача має містити щонайменше 3 символи' });
     }
     
     if (trimmedUsername.length > 30) {
-      return res.json({ success: false, message: 'Username must be no more than 30 characters long' });
+      return res.json({ success: false, message: 'Ім’я користувача має містити не більше ніж 30 символів' });
     }
     
     const selection = await Selection.findOne();
     // Only allow username change if selection is not active, OR if user doesn't have an assignment yet
     if (selection && selection.isActive && user.assignedTo) {
-      return res.json({ success: false, message: 'Selection has already started. Cannot modify username.' });
+      return res.json({ success: false, message: 'Жеребкування вже розпочалося. Змінити ім’я користувача неможливо.' });
     }
     
     // Check if username already exists
     const existingUser = await User.findOne({ username: trimmedUsername });
     if (existingUser && existingUser._id.toString() !== user._id.toString()) {
-      return res.json({ success: false, message: 'Username already taken' });
+      return res.json({ success: false, message: 'Це ім’я користувача вже зайняте' });
     }
     
     // Update username
@@ -198,10 +279,10 @@ router.post('/username', (req, res, next) => {
       }
     });
     
-    res.json({ success: true, message: 'Username updated successfully' });
+    res.json({ success: true, message: 'Ім’я користувача успішно змінено' });
   } catch (error) {
     console.error('❌ Update username error:', error);
-    res.json({ success: false, message: `An error occurred: ${error.message}` });
+    res.json({ success: false, message: 'Не вдалося змінити ім’я користувача через помилку. Спробуйте ще раз.' });
   }
 });
 

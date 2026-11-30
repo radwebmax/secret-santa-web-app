@@ -29,14 +29,14 @@ router.post('/login', async (req, res) => {
     
     if (!user) {
       console.log('❌ Login failed: User not found');
-      return res.render('login', { error: 'Invalid username or password' });
+      return res.render('login', { error: 'Неправильне ім’я користувача або пароль' });
     }
     console.log('✅ User found:', user.username);
     
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       console.log('❌ Login failed: Password mismatch');
-      return res.render('login', { error: 'Invalid username or password' });
+      return res.render('login', { error: 'Неправильне ім’я користувача або пароль' });
     }
     console.log('✅ Password verified');
     
@@ -55,7 +55,7 @@ router.post('/login', async (req, res) => {
     req.session.save((err) => {
       if (err) {
         console.error('❌ Session save error:', err);
-        return res.render('login', { error: 'Failed to create session. Please try again.' });
+        return res.render('login', { error: 'Не вдалося створити сеанс. Спробуйте ще раз.' });
       }
       console.log('✅ Session saved successfully');
       console.log('Redirecting to dashboard...');
@@ -64,7 +64,7 @@ router.post('/login', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ LOGIN ERROR:', error);
-    res.render('login', { error: 'An error occurred. Please try again.' });
+    res.render('login', { error: 'Сталася помилка. Спробуйте ще раз.' });
   }
 });
 
@@ -105,7 +105,7 @@ router.post('/register', async (req, res) => {
     // Check registration password (case-sensitive, but trimmed)
     if (providedPassword !== requiredPassword) {
       console.log('❌ Registration failed: Invalid registration password');
-      return res.render('register', { error: 'Invalid registration password. Please check your .env file and restart the server.' });
+      return res.render('register', { error: 'Неправильний пароль групи. Перевірте налаштування пароля та спробуйте ще раз.' });
     }
     console.log('✅ Registration password validated');
     
@@ -114,7 +114,7 @@ router.post('/register', async (req, res) => {
     const existingUser = await User.findOne({ username });
     if (existingUser) {
       console.log('❌ Registration failed: Username already exists');
-      return res.render('register', { error: 'Username already exists' });
+      return res.render('register', { error: 'Це ім’я користувача вже зайняте' });
     }
     console.log('✅ Username is available');
     
@@ -159,7 +159,7 @@ router.post('/register', async (req, res) => {
     req.session.save((err) => {
       if (err) {
         console.error('❌ Session save error:', err);
-        return res.render('register', { error: 'Failed to create session. Please try again.' });
+        return res.render('register', { error: 'Не вдалося створити сеанс. Спробуйте ще раз.' });
       }
       console.log('✅ Session saved successfully');
       console.log('Redirecting to dashboard...');
@@ -171,7 +171,7 @@ router.post('/register', async (req, res) => {
     console.error('Error name:', error.name);
     console.error('Error message:', error.message);
     console.error('Error stack:', error.stack);
-    res.render('register', { error: `An error occurred: ${error.message}` });
+    res.render('register', { error: 'Під час реєстрації сталася помилка. Спробуйте ще раз.' });
   }
 });
 

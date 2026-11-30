@@ -1,6 +1,11 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
+const avatarEmojis = ['🎅', '🧑‍🎄', '🤶', '🎄', '🦌', '⛄', '🎁', '✨'];
+const avatarGraphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const emojiPattern = /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u;
+const keycapPattern = /^[#*0-9]\uFE0F?\u20E3$/u;
+
 const userSchema = new mongoose.Schema({
   username: {
     type: String,
@@ -23,8 +28,28 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  avatar: {
+    type: String,
+    trim: true,
+    maxlength: 32,
+    default: avatarEmojis[0]
+  },
   wish: {
     type: String,
+    default: ''
+  },
+  wishes: {
+    type: [{
+      type: String,
+      trim: true,
+      maxlength: 500
+    }],
+    default: []
+  },
+  dontGift: {
+    type: String,
+    trim: true,
+    maxlength: 500,
     default: ''
   },
   excludedUsers: [{
@@ -46,6 +71,25 @@ const userSchema = new mongoose.Schema({
     default: Date.now
   }
 });
+
+userSchema.virtual('wishlistItems').get(function() {
+  if (this.wishes && this.wishes.length > 0) {
+    return this.wishes;
+  }
+
+  const legacyWish = typeof this.wish === 'string' ? this.wish.trim() : '';
+  return legacyWish ? [legacyWish] : [];
+});
+
+userSchema.statics.isValidAvatar = function(avatar) {
+  if (typeof avatar !== 'string') return false;
+
+  const trimmedAvatar = avatar.trim();
+  if (!trimmedAvatar || trimmedAvatar.length > 32) return false;
+
+  const graphemes = Array.from(avatarGraphemeSegmenter.segment(trimmedAvatar));
+  return graphemes.length === 1 && (emojiPattern.test(trimmedAvatar) || keycapPattern.test(trimmedAvatar));
+};
 
 // Hash password before saving
 userSchema.pre('save', async function(next) {
@@ -70,5 +114,8 @@ userSchema.statics.generateUserId = async function() {
   return userId;
 };
 
-module.exports = mongoose.model('User', userSchema);
+const User = mongoose.model('User', userSchema);
+User.AVATARS = avatarEmojis;
+
+module.exports = User;
 

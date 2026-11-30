@@ -9,12 +9,12 @@ router.get('/user/:userId', async (req, res) => {
     const user = await User.findOne({ userId }).select('username userId');
     
     if (!user) {
-      return res.json({ success: false, message: 'User not found' });
+      return res.json({ success: false, message: 'Учасника не знайдено' });
     }
     
     res.json({ success: true, user });
   } catch (error) {
-    res.json({ success: false, message: 'An error occurred' });
+    res.json({ success: false, message: 'Сталася помилка' });
   }
 });
 

@@ -6,7 +6,9 @@ A web application for organizing Secret Santa gift exchanges with user registrat
 
 - **Password-Protected Registration**: Only users with the registration password can create accounts
 - **User ID System**: Each user receives a unique ID that can be shared for exclusions
-- **Wish Management**: Users can create one wish for their Secret Santa
+- **Wish Management**: Users can add up to five gift ideas to their wishlist
+- **Gift Restrictions**: Users can note allergies or gifts they do not want to receive
+- **Emoji Avatars**: Users can choose a suggested emoji or enter any emoji as their profile avatar
 - **Exclusion System**: Users can exclude specific people from being their Secret Santa recipient
 - **Admin Control**: Admin can start the Secret Santa selection process
 - **Automatic Pairing**: Smart algorithm that respects exclusions and ensures valid pairings
@@ -88,10 +90,12 @@ You have two options to create an admin account:
 
 1. **Register/Login**: Create an account with username, password, and the registration password
 2. **View Your ID**: Your unique ID is displayed on the dashboard - share this with others
-3. **Create Wish**: Enter your wish in the text field (one wish per user)
-4. **Manage Exclusions**: Enter other users' IDs to exclude them from being your recipient
-5. **Wait for Selection**: Admin will start the Secret Santa selection
-6. **View Results**: After selection, refresh the page to see who you're giving a gift to
+3. **Create Wishlist**: Add up to five gift ideas, links, or details for your Secret Santa
+4. **Set Gift Restrictions**: Note allergies or anything you definitely do not want to receive
+5. **Choose an Avatar**: Pick an emoji to represent you in the game
+6. **Manage Exclusions**: Enter other users' IDs to exclude them from being your recipient
+7. **Wait for Selection**: Admin will start the Secret Santa selection
+8. **View Results**: After selection, refresh the page to see who you're giving a gift to
 
 ### Admin Flow
 
