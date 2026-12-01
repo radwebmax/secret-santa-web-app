@@ -72,10 +72,7 @@ console.log('Session configuration:', {
 });
 
 // Connect to MongoDB
-mongoose.connect(mongoUri, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-})
+mongoose.connect(mongoUri)
 .then(() => {
   console.log('✅ Connected to MongoDB');
   console.log('MongoDB connection state:', mongoose.connection.readyState);

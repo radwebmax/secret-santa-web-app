@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
+const getGroupPassword = () => (process.env.REGISTRATION_PASSWORD || 'secret-santa-2024').trim();
 
 // Middleware to check if user is logged in
 const requireAuth = (req, res, next) => {
@@ -68,6 +69,68 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// Password recovery page
+router.get('/forgot-password', (req, res) => {
+  if (req.session.userId) {
+    return res.redirect('/dashboard');
+  }
+  res.render('forgot-password', { error: null, message: null });
+});
+
+// Reset a password using the shared group password
+router.post('/forgot-password', async (req, res) => {
+  const { username, groupPassword, newPassword, confirmPassword } = req.body || {};
+
+  const values = [username, groupPassword, newPassword, confirmPassword];
+  if (!values.every(value => typeof value === 'string' && value.length > 0)) {
+    return res.render('forgot-password', {
+      error: 'Заповніть усі поля.',
+      message: null
+    });
+  }
+
+  if (newPassword.length < 6) {
+    return res.render('forgot-password', {
+      error: 'Новий пароль має містити щонайменше 6 символів.',
+      message: null
+    });
+  }
+
+  if (newPassword !== confirmPassword) {
+    return res.render('forgot-password', {
+      error: 'Нові паролі не збігаються.',
+      message: null
+    });
+  }
+
+  const requiredPassword = getGroupPassword();
+  if (groupPassword.trim() !== requiredPassword) {
+    return res.render('forgot-password', {
+      error: 'Неправильний пароль групи.',
+      message: null
+    });
+  }
+
+  try {
+    const user = await User.findOne({ username: username.trim() });
+    if (user) {
+      user.password = newPassword;
+      await user.save();
+    }
+
+    res.render('forgot-password', {
+      error: null,
+      message: 'Якщо обліковий запис із таким ім’ям існує, пароль оновлено. Тепер можна увійти.'
+    });
+  } catch (error) {
+    console.error('Password recovery error:', error);
+    res.render('forgot-password', {
+      error: 'Не вдалося змінити пароль. Спробуйте ще раз.',
+      message: null
+    });
+  }
+});
+
 // Register page
 router.get('/register', (req, res) => {
   if (req.session.userId) {
@@ -93,7 +156,7 @@ router.post('/register', async (req, res) => {
       console.log('Using default password: secret-santa-2024');
     }
     
-    const requiredPassword = (process.env.REGISTRATION_PASSWORD || 'secret-santa-2024').trim();
+    const requiredPassword = getGroupPassword();
     const providedPassword = (registrationPassword || '').trim();
     
     // Debug logging

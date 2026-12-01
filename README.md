@@ -5,6 +5,7 @@ A web application for organizing Secret Santa gift exchanges with user registrat
 ## Features
 
 - **Password-Protected Registration**: Only users with the registration password can create accounts
+- **Password Recovery**: Users can reset their password with their username and the group password
 - **User ID System**: Each user receives a unique ID that can be shared for exclusions
 - **Wish Management**: Users can add up to five gift ideas to their wishlist
 - **Gift Restrictions**: Users can note allergies or gifts they do not want to receive
@@ -89,13 +90,14 @@ You have two options to create an admin account:
 ### User Flow
 
 1. **Register/Login**: Create an account with username, password, and the registration password
-2. **View Your ID**: Your unique ID is displayed on the dashboard - share this with others
-3. **Create Wishlist**: Add up to five gift ideas, links, or details for your Secret Santa
-4. **Set Gift Restrictions**: Note allergies or anything you definitely do not want to receive
-5. **Choose an Avatar**: Pick an emoji to represent you in the game
-6. **Manage Exclusions**: Enter other users' IDs to exclude them from being your recipient
-7. **Wait for Selection**: Admin will start the Secret Santa selection
-8. **View Results**: After selection, refresh the page to see who you're giving a gift to
+2. **Recover a Password**: From the login page, enter your username, the group password, and a confirmed new password
+3. **View Your ID**: Your unique ID is displayed on the dashboard - share this with others
+4. **Create Wishlist**: Add up to five gift ideas, links, or details for your Secret Santa
+5. **Set Gift Restrictions**: Note allergies or anything you definitely do not want to receive
+6. **Choose an Avatar**: Pick an emoji to represent you in the game
+7. **Manage Exclusions**: Enter other users' IDs to exclude them from being your recipient
+8. **Wait for Selection**: Admin will start the Secret Santa selection
+9. **View Results**: After selection, refresh the page to see who you're giving a gift to
 
 ### Admin Flow
 

@@ -169,6 +169,12 @@ a.btn.btn-outline {
     border: 1px solid #fcc;
 }
 
+.alert-success {
+    background: #e8f5e9;
+    color: #2e7d32;
+    border: 1px solid #c8e6c9;
+}
+
 .auth-link {
     text-align: center;
     margin-top: 20px;
