@@ -94,11 +94,16 @@ router.post('/wish', requireAuth, async (req, res) => {
       return res.json({ success: false, message: 'Жеребкування вже розпочалося. Змінити побажання неможливо.' });
     }
     
-    user.wishes = wishes;
-    user.wish = wishes.join('\n');
-    await user.save();
+    const updatedUser = await User.findByIdAndUpdate(
+      user._id,
+      { $set: { wishes, wish: wishes.join('\n') } },
+      { new: true, runValidators: true }
+    );
+    if (!updatedUser) {
+      return res.status(404).json({ success: false, message: 'Учасника не знайдено.' });
+    }
     
-    res.json({ success: true, message: 'Побажання успішно збережено' });
+    res.json({ success: true, message: 'Побажання успішно збережено', wishes: updatedUser.wishlistItems });
   } catch (error) {
     console.error('Wishlist update error:', error);
     res.status(500).json({ success: false, message: 'Не вдалося зберегти вішліст. Спробуй ще раз.' });

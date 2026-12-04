@@ -442,7 +442,10 @@
 
         document.getElementById('wishForm')?.addEventListener('submit', async event => {
             event.preventDefault();
+            const saveButton = event.currentTarget.querySelector('button[type="submit"]');
             const wishes = Array.from(wishlist.querySelectorAll('.wishlist-item > span'), item => item.textContent.trim());
+            saveButton.disabled = true;
+            showWishMessage('Зберігаємо вішліст…', false);
             try {
                 const response = await fetch('/dashboard/wish', {
                     method: 'POST',
@@ -450,9 +453,15 @@
                     body: JSON.stringify({ wishes })
                 });
                 const data = await response.json();
-                showWishMessage(data.message, !data.success);
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || 'Не вдалося зберегти вішліст.');
+                }
+                showWishMessage(data.message, false);
             } catch (error) {
-                showWishMessage('Не вдалося зберегти вішліст. Спробуй ще раз.', true);
+                console.error('Wishlist update failed:', error);
+                showWishMessage(error.message || 'Не вдалося зберегти вішліст. Спробуй ще раз.', true);
+            } finally {
+                saveButton.disabled = false;
             }
         });
 
