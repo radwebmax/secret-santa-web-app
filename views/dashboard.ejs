@@ -240,7 +240,7 @@
                                     <% }); %>
                                 </ul>
                                 <p class="inline-message" id="wishMessage" role="status"></p>
-                                <button class="btn btn-primary save-wishlist-btn" type="submit">Зберегти вішліст</button>
+                                <button class="btn btn-primary save-wishlist-btn" id="saveWishlistBtn" type="button">Зберегти вішліст</button>
                             </form>
                         <% } else { %>
                             <ul class="wishlist-items read-only-wishlist">
@@ -440,9 +440,9 @@
             showWishMessage('', false);
         });
 
-        document.getElementById('wishForm')?.addEventListener('submit', async event => {
+        async function saveWishlist(event) {
             event.preventDefault();
-            const saveButton = event.currentTarget.querySelector('button[type="submit"]');
+            const saveButton = document.getElementById('saveWishlistBtn');
             const wishes = Array.from(wishlist.querySelectorAll('.wishlist-item > span'), item => item.textContent.trim());
             saveButton.disabled = true;
             showWishMessage('Зберігаємо вішліст…', false);
@@ -462,6 +462,15 @@
                 showWishMessage(error.message || 'Не вдалося зберегти вішліст. Спробуй ще раз.', true);
             } finally {
                 saveButton.disabled = false;
+            }
+        }
+
+        document.getElementById('saveWishlistBtn')?.addEventListener('click', saveWishlist);
+        document.getElementById('wishForm')?.addEventListener('submit', saveWishlist);
+        wishInput?.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                saveWishlist(event);
             }
         });
 
