@@ -240,7 +240,6 @@
                                     <% }); %>
                                 </ul>
                                 <p class="inline-message" id="wishMessage" role="status"></p>
-                                <button class="btn btn-primary save-wishlist-btn" id="saveWishlistBtn" type="button" disabled>Зберегти вішліст</button>
                             </form>
                         <% } else { %>
                             <ul class="wishlist-items read-only-wishlist">
@@ -391,7 +390,6 @@
         const wishCount = document.getElementById('wishCount');
         const wishMessage = document.getElementById('wishMessage');
         const wishInput = document.getElementById('wishItemInput');
-        const saveWishlistButton = document.getElementById('saveWishlistBtn');
         const maxWishes = 5;
         let savedWishes = getWishlistWishes();
         let isSavingWishlist = false;
@@ -408,16 +406,9 @@
                 || currentWishes.some((wish, index) => wish !== savedWishes[index]);
         }
 
-        function updateWishlistSaveButton() {
-            if (saveWishlistButton) {
-                saveWishlistButton.disabled = isSavingWishlist || !hasUnsavedWishlistChanges();
-            }
-        }
-
         function wishlistChanged() {
             wishlistRevision += 1;
             updateWishCount();
-            updateWishlistSaveButton();
             void saveWishlist();
         }
 
@@ -470,13 +461,12 @@
 
         async function saveWishlist(event) {
             event?.preventDefault();
-            if (!saveWishlistButton || isSavingWishlist || !hasUnsavedWishlistChanges()) return;
+            if (isSavingWishlist || !hasUnsavedWishlistChanges()) return;
 
             const wishes = getWishlistWishes();
             const saveRevision = wishlistRevision;
             let saved = false;
             isSavingWishlist = true;
-            updateWishlistSaveButton();
             showWishMessage('Зберігаємо вішліст…', false);
             try {
                 const response = await fetch('/dashboard/wish', {
@@ -496,14 +486,12 @@
                 showWishMessage(error.message || 'Не вдалося зберегти вішліст. Спробуй ще раз.', true);
             } finally {
                 isSavingWishlist = false;
-                updateWishlistSaveButton();
                 if (saved && wishlistRevision !== saveRevision) {
                     void saveWishlist();
                 }
             }
         }
 
-        document.getElementById('saveWishlistBtn')?.addEventListener('click', saveWishlist);
         document.getElementById('wishForm')?.addEventListener('submit', saveWishlist);
         wishInput?.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
@@ -511,8 +499,6 @@
                 saveWishlist(event);
             }
         });
-        updateWishlistSaveButton();
-
         const dontGiftForm = document.getElementById('dontGiftForm');
         const dontGiftInput = document.getElementById('dontGiftInput');
         const dontGiftCount = document.getElementById('dontGiftCount');
